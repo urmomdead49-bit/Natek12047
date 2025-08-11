@@ -1,0 +1,89 @@
+-- Services that your UI will likely need.
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local Players = game:GetService("Players")
+local PlayerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+
+-- Load the core spawner library from the source.
+local Spawner
+local success, result = pcall(function()
+	if not workspace:FindFirstChild("PetsPhysical") then
+		Instance.new("Folder", workspace).Name = "PetsPhysical"
+	end
+	Spawner = loadstring(game:HttpGet("https://codeberg.org/GrowAFilipino/GrowAGarden/raw/branch/main/Spawner.lua", true))()
+end)
+
+-- If the library fails to load, stop the script.
+if not success or not Spawner then
+	warn("Spawner Library could not be loaded. Details: " .. tostring(result))
+	return
+end
+
+-- A helper function to safely get data tables from the library.
+local function GetSafeData(fetchFunction)
+	local data = {}
+	local success, result = pcall(fetchFunction)
+	if success and type(result) == "table" then
+		data = result
+		table.sort(data)
+	end
+	return data
+end
+
+-- Fetch the item names. You will use these tables to populate your UI lists.
+local pet_names = GetSafeData(function() return Spawner:GetPets() end)
+local seed_names = GetSafeData(function() return Spawner:GetSeeds() end)
+local egg_names = GetSafeData(function() return Spawner:GetEggs() end)
+
+-- This is where you will write the code for your custom UI.
+local function BuildYourInterface()
+	
+	-- 1. Create your ScreenGui and frames here.
+	--    local myScreenGui = Instance.new("ScreenGui")
+	--    myScreenGui.Parent = PlayerGui
+	
+	-- 2. Create your item lists, buttons, and text boxes.
+	--    Use the 'pet_names', 'seed_names', and 'egg_names' tables to fill your lists.
+	
+	-- 3. Connect your buttons to the Spawner functions.
+	
+	-- Example for a "Spawn Pet" button's click event:
+	local function handleSpawnPet(petName, amount, kg, age)
+		-- It's good practice to convert text input to numbers.
+		local numAmount = tonumber(amount) or 1
+		local numKg = tonumber(kg) or 1
+		local numAge = tonumber(age) or 1
+		
+		-- Call the spawner function from the library.
+		for i = 1, numAmount do
+			Spawner.SpawnPet(petName, numKg, numAge)
+			task.wait() -- Add a small delay to prevent freezing when spawning many.
+		end
+	end
+	
+	-- Example for a "Place Seed" button's click event:
+	local function handlePlaceSeed(seedName)
+		if Spawner.PlaceSeed then
+			Spawner.PlaceSeed(seedName)
+		end
+	end
+	
+	-- Example for a "Dupe Item" button's click event:
+	local function handleDupeItem()
+		local player = Players.LocalPlayer
+		local character = player.Character
+		if not character then return end
+		
+		local heldTool = character:FindFirstChildOfClass("Tool")
+		if heldTool then
+			heldTool:Clone().Parent = player:FindFirstChildOfClass("Backpack")
+		else
+			warn("No tool equipped to duplicate.")
+		end
+	end
+	
+	print("Template loaded. Build your UI inside the 'BuildYourInterface' function.")
+end
+
+-- Run the function to start building your UI.
+BuildYourInterface()
